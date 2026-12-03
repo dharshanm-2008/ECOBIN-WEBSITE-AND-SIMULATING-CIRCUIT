@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoBin | Smart Waste Management</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--cream:#FFFDF4;--mint:#E8F5E9;--green:#2E8B57;--dark:#174C35;--yellow:#F5C95B;--blue:#DDEFF2;--white:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans Tamil',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--dark);background:linear-gradient(120deg,var(--cream),var(--mint),var(--cream),var(--blue));background-size:300% 300%;animation:drift 25s ease infinite;min-height:100vh;overflow-x:hidden;line-height:1.5}
+a{color:inherit}
+@keyframes drift{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes sway{0%,100%{transform:translateX(-8px) rotate(-6deg)}50%{transform:translateX(8px) rotate(6deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes pulse{50%{opacity:.3}}
+/* background: soft, project-themed, never blocks content */
+.bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.kolam{position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%232E8B57' stroke-width='2'%3E%3Ccircle cx='60' cy='60' r='22'/%3E%3Ccircle cx='60' cy='60' r='40'/%3E%3Ccircle cx='0' cy='0' r='10'/%3E%3Ccircle cx='120' cy='0' r='10'/%3E%3Ccircle cx='0' cy='120' r='10'/%3E%3Ccircle cx='120' cy='120' r='10'/%3E%3C/g%3E%3C/svg%3E");background-size:120px 120px}
+.blob{position:absolute;border-radius:50%;opacity:.45;animation:float 18s ease-in-out infinite}
+.b1{width:340px;height:340px;background:radial-gradient(#BFE6CB,transparent 70%);top:-110px;left:-90px}
+.b2{width:280px;height:280px;background:radial-gradient(#CFEAF0,transparent 70%);top:45%;right:-110px;animation-delay:-6s}
+.ico{position:absolute;opacity:.3;color:var(--green);animation:sway 10s ease-in-out infinite}
+.i1{top:24%;left:4%;width:22px}.i2{top:70%;right:6%;width:18px;animation-delay:-3s}.i3{bottom:10%;left:20%;width:20px;animation-delay:-6s}.i4{top:12%;right:30%;width:16px;animation-delay:-2s}
+.z{position:relative;z-index:1}
+.rise{animation:rise .7s ease both}
+.card{background:rgba(255,255,255,.9);border-radius:20px;padding:22px;box-shadow:0 10px 28px rgba(23,76,53,.08);transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(23,76,53,.12)}
+.btn{background:var(--green);color:#fff;border:0;border-radius:999px;padding:11px 22px;font-weight:600;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block;font-family:inherit;transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-2px);background:#267a4c}
+.ghost{background:transparent;color:var(--dark);border:1.5px solid var(--green)}
+.ghost:hover{background:var(--mint)}
+.sm{padding:6px 12px;font-size:12px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin:18px auto;max-width:1180px;padding:12px 22px;border-radius:999px;background:rgba(255,253,244,.7);backdrop-filter:blur(10px);position:sticky;top:12px;z-index:5;box-shadow:0 8px 24px rgba(23,76,53,.07);width:calc(100% - 44px);flex-wrap:wrap;gap:8px}
+.nav .links a{color:var(--dark);text-decoration:none;margin:0 10px;font-size:14px}
+.logo{font-weight:800;font-size:18px;color:var(--dark);text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo i{width:26px;height:26px;border-radius:50%;background:var(--green);display:inline-block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+section{padding:64px 0}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:30px 0 10px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.15;margin:14px 0}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:12px}
+.label{font-size:12px;letter-spacing:2px;color:var(--green);font-weight:700}
+.muted{opacity:.8;line-height:1.7}
+.hl{display:flex;gap:18px;margin-top:24px;font-size:13px;flex-wrap:wrap}
+.hl span::before{content:"✓ ";color:var(--green);font-weight:700}
+.hero-bin{width:100%;max-width:300px;display:block;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{text-align:center}
+.stat .ic{width:50px;height:50px;margin:0 auto 10px;border-radius:50%;background:var(--mint);display:grid;place-items:center;font-size:22px}
+.center{text-align:center}
+.sysflow{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+.sysflow .card{padding:14px 18px;font-weight:600}
+.sysflow span{font-size:22px;color:var(--green)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:30px}
+.step{background:var(--mint);border-radius:22px;padding:24px;text-align:left}
+.step b{font-size:40px;color:var(--green);opacity:.4;display:block;line-height:1}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.fi{font-size:26px;margin-bottom:8px}
+.impact{background:var(--mint);border-radius:40px;margin:0 22px}
+.impact .wrap{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+footer{background:var(--dark);color:#EAF5EE;padding:44px 0 26px;margin-top:30px;position:relative;z-index:1}
+footer a{color:#EAF5EE;text-decoration:none;margin-right:16px;font-size:14px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh;position:relative;z-index:1}
+.side{background:rgba(255,255,255,.8);padding:22px 14px;border-right:1px solid #dcebdf}
+.side .logo{padding:6px 10px 20px}
+.side a.nl{display:block;padding:10px 14px;border-radius:12px;color:var(--dark);text-decoration:none;font-size:14px;margin-bottom:4px}
+.side a.nl.on,.side a.nl:hover{background:var(--mint);font-weight:600}
+.main{padding:24px 30px;min-width:0}
+.banner{background:var(--yellow);font-size:12px;font-weight:700;letter-spacing:1px;padding:8px 14px;border-radius:10px;display:inline-block;margin-bottom:18px}
+h3.pt{font-size:26px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.kpi b{font-size:28px;display:block;margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.bar{height:12px;background:#E3EFE7;border-radius:99px;overflow:hidden;margin:10px 0}
+.bar span{display:block;height:100%;border-radius:99px;transition:width .8s ease}
+.pill{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;display:inline-block}
+.shutter{height:110px;border-radius:12px;background:repeating-linear-gradient(#3FA371 0 12px,#2E8B57 12px 14px);transition:height .8s ease;margin:12px 0}
+.shutter.open{height:24px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:6px 0;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;background:rgba(255,255,255,.92);border-radius:16px;overflow:hidden}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e8f1ea;font-size:14px}
+th{background:var(--mint)}
+.note{font-size:13px;opacity:.75}
+.alert{border-left:5px solid var(--green);padding:12px 16px;border-radius:12px;margin-bottom:8px}
+.alert.unread{background:#fff}
+.alert.read{opacity:.6}
+.sim button{margin:4px 4px 0 0}
+.mapsvg{width:100%;height:auto;border-radius:16px;display:block}
+.auth{min-height:100vh;display:grid;place-items:center;position:relative;z-index:1;padding:20px}
+.auth .card{width:min(420px,100%)}
+input,select{width:100%;padding:12px 14px;border:1.5px solid #d6e8dc;border-radius:12px;font:inherit;margin:6px 0 12px;background:#fff}
+.err{color:#b23a3a;font-size:13px;min-height:18px}
+.toast{position:fixed;top:20px;right:20px;z-index:60;background:#fff;border-left:5px solid var(--green);padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(23,76,53,.15);font-size:14px;animation:rise .5s ease;max-width:320px}
+#lang{position:fixed;bottom:16px;left:16px;z-index:30;background:#fff;border:1.5px solid var(--green);color:var(--dark);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:13px;font-family:inherit}
+/* Azhil robot */
+#bot{position:fixed;right:14px;bottom:14px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:270px}
+#bub{background:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:13px;box-shadow:0 8px 22px rgba(23,76,53,.14)}
+#bub b{color:var(--green)}
+.abody{position:relative;animation:float 5s ease-in-out infinite;cursor:pointer}
+#bclose{position:absolute;top:-6px;right:-6px;background:#fff;border-radius:50%;width:20px;height:20px;text-align:center;line-height:18px;cursor:pointer;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.eye{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+@media(max-width:900px){.hero,.grid2,.grid3,.stats,.feat,.impact .wrap,.steps{grid-template-columns:1fr}.shell{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:repeat(2,1fr)}.nav .links{display:none}.impact{margin:0 10px}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="kolam"></div>
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <svg class="ico i1" viewBox="0 0 24 24"><path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" fill="currentColor"/></svg>
+  <svg class="ico i2" viewBox="0 0 24 24"><path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" fill="currentColor"/></svg>
+  <svg class="ico i3" viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6h18" stroke="currentColor" stroke-width="2"/></svg>
+  <svg class="ico i4" viewBox="0 0 24 24"><path d="M2 12c3-4 5 4 8 0s5 4 8 0 3-2 4-1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+</div>
+<div id="app" class="z"></div>
+<button id="lang"></button>
+<div id="bot">
+  <div id="bub"><b>அழில் · Azhil</b><div id="btxt"></div></div>
+  <div class="abody" onclick="botSay()">
+    <span id="bclose" onclick="event.stopPropagation();document.getElementById('bot').style.display='none'">×</span>
+    <svg width="76" height="86" viewBox="0 0 76 86" aria-label="Azhil robot">
+      <line x1="38" y1="4" x2="38" y2="14" stroke="#2E8B57" stroke-width="3"/>
+      <circle cx="38" cy="4" r="4" fill="#F5C95B"/>
+      <rect x="12" y="14" width="52" height="42" rx="14" fill="#2E8B57"/>
+      <rect x="20" y="22" width="36" height="8" rx="4" fill="#DDEFF2" opacity=".5"/>
+      <rect x="20" y="58" width="36" height="22" rx="8" fill="#5DB784"/>
+      <circle cx="28" cy="36" r="6" fill="#F5C95B" class="eye"/>
+      <circle cx="48" cy="36" r="6" fill="#F5C95B" class="eye"/>
+      <path d="M30 46q8 6 16 0" stroke="#FFFDF4" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
+
+<script>
+/* ============ Constants & seed (display fallback; shared data is written to the db) ============ */
+const $=s=>document.querySelector(s);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const now=()=>new Date().toLocaleString('en-IN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'});
+const SEED={
+  bins:[
+    {id:'BIN 01',name:'Chathiram Bus Stand',x:38,y:48,level:35,updated:''},
+    {id:'BIN 02',name:'Srirangam Temple Road',x:22,y:30,level:65,updated:''},
+    {id:'BIN 03',name:'Thillai Nagar Market',x:72,y:62,level:90,updated:''}],
+  alerts:[{id:'BIN 03',level:90,time:'',read:false,type:'alert'}],
+  history:[]};
+const clr={Normal:'#2E8B57',Warning:'#F5C95B',Full:'#D9534F'};
+const SESSION='ecobin_session', USERS='ecobin_users';
+let LANG=localStorage.getItem('ecobin_lang')||'en', DB=null, state=clone(SEED), cur='dashboard', charts=[], selBin=null;
+
+/* ============ Tamil / English strings (Tamil needs native-speaker review) ============ */
+const T={
+en:{navHome:'Home',navHow:'How It Works',navFeatures:'Features',navAbout:'About',navLogin:'Login',getStarted:'Get Started',
+label:'SMARTER ENVIRONMENT • GREENER FUTURE',heroTitle:'Making Waste Management Smarter, Cleaner & Better.',
+heroDesc:'An intelligent waste monitoring solution designed to reduce overflowing bins, improve collection efficiency and create cleaner communities.',
+explore:'Explore Dashboard',howBtn:'How It Works',demoBtn:'▶ Start Judge Demo',hl1:'Smart Monitoring',hl2:'Automatic Control',hl3:'Cleaner Communities',
+stat1:'Smart Monitoring',stat2:'Automatic Alerts',stat3:'Automated Shutter',stat4:'Efficient Collection',
+sysLabel:'SYSTEM DESIGN',sysTitle:'From Sensor to Collection Team',sysDesc:'Overflowing bins waste collection trips and spread litter. EcoBin collects only when a bin needs it.',
+sysSensor:'Ultrasonic sensor',sysMicro:'Microcontroller',sysCloud:'Cloud dashboard',sysTeam:'Collection team',
+howLabel:'HOW IT WORKS',howTitle:'How Does Our Smart System Work?',
+st1:'Smart Sensing',sd1:'The ultrasonic sensor measures the waste level.',st2:'Intelligent Detection',sd2:'The system checks whether the waste level has reached 80%.',
+st3:'Automatic Action',sd3:'The shutter closes and an alert is generated.',st4:'Smart Collection',sd4:'The collection team empties the bin and the system resets.',
+featLabel:'FEATURES',featTitle:'Technology That Makes a Difference',
+f1:'Live Waste Monitoring',f1d:'Track each bin\'s fill level in real time.',f2:'Automatic Shutter Control',f2d:'Shutters close at 80% to prevent overflow.',
+f3:'Instant Notifications',f3d:'Collection teams are alerted the moment a bin is full.',f4:'Smart Location Tracking',f4d:'See every bin on a map with colour-coded status.',
+f5:'Collection Management',f5d:'Mark bins as collected and reset them in one step.',f6:'Reports and Analytics',f6d:'Charts that reveal patterns in waste and collection.',
+impLabel:'ENVIRONMENTAL IMPACT',impTitle:'Small Changes. Cleaner Communities.',
+impDesc:'By collecting bins when they need it rather than on a fixed schedule, the system helps prevent overflowing bins, reduces litter around public spaces and makes collection routes more efficient.',
+aboutLabel:'ABOUT THE PROJECT',aboutTitle:'A Hackathon Demonstration',
+aboutDesc:'EcoBin is a website-based demonstration of a proposed IoT waste system. No physical hardware is used; sensor readings are simulated and stored in a shared database.',
+footDesc:'Smart waste monitoring for cleaner, more efficient communities.',hack:'Hackathon Project · Demo',copy:'© 2026 EcoBin. All rights reserved.',
+loginLabel:'WELCOME BACK',loginTitle:'Login',regLabel:'CREATE ACCOUNT',regTitle:'Get Started',
+email:'Email',password:'Password',confirm:'Confirm password',name:'Name',role:'Role',citizen:'Citizen',collector:'Collector',admin:'Admin',
+loginBtn:'Login',regBtn:'Create account',noAcc:'No account?',register:'Register',haveAcc:'Already registered?',backHome:'Back to home',
+errEmail:'Please enter a valid email address.',errPwd:'Password must be at least 6 characters.',errMatch:'Passwords do not match.',
+errExists:'An account with this email already exists.',errCreds:'Incorrect email or password.',
+demo:'▶ Start Judge Demo',logout:'Logout',publicSite:'← Public site',
+overview:'Overview',bins:'Bin Monitoring',shutter:'Shutter Control',alerts:'Notifications',map:'Location Map',collection:'Collection Management',reports:'Reports',
+myArea:'My Area',tasks:'Collector Tasks',routeMap:'Route Map',binMap:'Bin Map',
+banner:'SIMULATED IoT DATA — NO PHYSICAL SENSOR CONNECTED',welcome:'Welcome to Smart Waste Monitoring',
+totalBins:'Total Bins',normal:'Normal Bins',warning:'Warning Bins',full:'Full Bins',pending:'Pending Alerts',
+binOverview:'Dustbin monitoring overview',levelChart:'Waste-level chart',recent:'Recent notifications',collAct:'Collection activity',
+noNotif:'No notifications yet.',noColl:'No collections yet.',simTitle:'Simulation controls',simNote:'Demonstration only. Changes update every page and the shared database.',
+statusRule:'Status: 0–49% Normal · 50–79% Warning · 80–100% Full',sensorR:'Sensor reading',shutterL:'Shutter',lastUp:'Last updated',
+markColl:'Mark as Collected',awaiting:'Awaiting Collection',monitoring:'Monitoring',noTask:'No collections pending.',allBelow:'All bins are below 80%.',
+stNormal:'Normal',stWarning:'Warning',stFull:'Full',shOpen:'Open',shClosed:'Closed',
+shutterDesc:'Below 80% the shutter stays open. At 80% or above it closes automatically.',
+collRequired:'Collection Required',collDone:'Collection complete',readBtn:'Mark read',readAll:'Mark all read',readLbl:'Read',
+noAlerts:'No alerts yet. Raise a bin to 80% on the Bin Monitoring page.',
+colHist:'Collection history',noHistory:'No collections recorded yet.',
+binId:'Bin ID',location:'Location',level:'Waste Level',shutterCol:'Shutter',collStatus:'Collection Status',action:'Action',
+mapTitle:'Location Map · Tiruchirappalli',mapNote:'Schematic demonstration map with sample bin locations. Tap a bin to see its status.',
+demoLoc:'Demonstration location',tapBin:'Tap a bin on the map to see its details.',wasteLevel:'Waste level',
+reportBtn:'Report overflowing bin',reportSent:'Report sent to the collection team for ',
+citizenDesc:'See bin levels near you. Report an overflowing bin to the collection team.',taskDesc:'Bins that are full and waiting to be emptied.',
+reportsTitle:'Reports & Analytics',totalColl:'Total collections',alertsGen:'Alerts generated',binsFull:'Bins full now',avgLevel:'Average waste level',
+cmp:'Waste-level comparison',dist:'Bin status distribution',actChart:'Collection activity',
+readonly:'Read-only: sign in as an editor to change shared data.',
+bcollected:'collected',sameBin:'Bin',
+bot:['வணக்கம்! நான் அழில். தொட்டியின் நிலையை அறிய என்னைத் தொடுங்கள்.','80% க்கு கீழ் உள்ள தொட்டிகளின் மூடி திறந்தே இருக்கும்.','நிரம்பிய தொட்டியின் மூடி மூடப்பட்டு, சேகரிப்புக் குழுவுக்கு தகவல் செல்லும்.'],
+botFull:(ids)=>ids+' is full. Collector dispatched.'
+},
+ta:{navHome:'முகப்பு',navHow:'செயல்முறை',navFeatures:'அம்சங்கள்',navAbout:'பற்றி',navLogin:'உள்நுழை',getStarted:'தொடங்கு',
+label:'ஸ்மார்ட் சூழல் • பசுமையான எதிர்காலம்',
+heroTitle:'குப்பை மேலாண்மையை இன்னும் அறிவார்ந்ததாகவும், தூய்மையானதாகவும், சிறந்ததாகவும் மாற்றுவோம்.',
+heroDesc:'நிரம்பி வழியும் குப்பைத் தொட்டிகளைக் குறைத்து, சேகரிப்பு திறனை மேம்படுத்தி, தூய்மையான சமுதாயங்களை உருவாக்கும் அறிவார்ந்த கண்காணிப்புத் தீர்வு.',
+explore:'டாஷ்போர்டைப் பார்க்க',howBtn:'இது எப்படி செயல்படுகிறது',demoBtn:'▶ நடுவர் டெமோவைத் தொடங்கு',hl1:'ஸ்மார்ட் கண்காணிப்பு',hl2:'தானியங்கி கட்டுப்பாடு',hl3:'தூய்மையான சமுதாயங்கள்',
+stat1:'ஸ்மார்ட் கண்காணிப்பு',stat2:'தானியங்கி எச்சரிக்கைகள்',stat3:'தானியங்கி மூடி',stat4:'திறமையான சேகரிப்பு',
+sysLabel:'அமைப்பு வடிவமைப்பு',sysTitle:'சென்சாரிலிருந்து சேகரிப்புக் குழு வரை',sysDesc:'நிரம்பி வழியும் தொட்டிகள் பயண நேரத்தை வீணாக்கி குப்பையைப் பரப்புகின்றன. EcoBin தேவைப்படும்போது மட்டும் சேகரிக்கும்.',
+sysSensor:'அல்ட்ராசோனிக் சென்சார்',sysMicro:'மைக்ரோகண்ட்ரோலர்',sysCloud:'கிளவுட் டாஷ்போர்டு',sysTeam:'சேகரிப்புக் குழு',
+howLabel:'இது எப்படி செயல்படுகிறது',howTitle:'எங்கள் ஸ்மார்ட் அமைப்பு எப்படி வேலை செய்கிறது?',
+st1:'ஸ்மார்ட் உணர்தல்',sd1:'அல்ட்ராசோனிக் சென்சார் குப்பையின் அளவை அளக்கிறது.',st2:'அறிவார்ந்த கண்டறிதல்',sd2:'குப்பையின் அளவு 80% ஐ எட்டியுள்ளதா என அமைப்பு சரிபார்க்கிறது.',
+st3:'தானியங்கி நடவடிக்கை',sd3:'மூடி மூடப்பட்டு எச்சரிக்கை உருவாக்கப்படுகிறது.',st4:'ஸ்மார்ட் சேகரிப்பு',sd4:'சேகரிப்புக் குழு தொட்டியை காலி செய்ய, அமைப்பு மீண்டும் தொடங்குகிறது.',
+featLabel:'அம்சங்கள்',featTitle:'மாற்றத்தை உருவாக்கும் தொழில்நுட்பம்',
+f1:'நேரடி குப்பை கண்காணிப்பு',f1d:'ஒவ்வொரு தொட்டியின் நிரம்பும் அளவை நேரடியாக அறியுங்கள்.',f2:'தானியங்கி மூடிக் கட்டுப்பாடு',f2d:'நிரம்பி வழிவதைத் தடுக்க 80% இல் மூடி மூடப்படும்.',
+f3:'உடனடி அறிவிப்புகள்',f3d:'தொட்டி நிரம்பியவுடன் சேகரிப்புக் குழுவுக்கு எச்சரிக்கை செல்லும்.',f4:'ஸ்மார்ட் இட கண்காணிப்பு',f4d:'வண்ணக் குறியீட்டுடன் ஒவ்வொரு தொட்டியையும் வரைபடத்தில் காணலாம்.',
+f5:'சேகரிப்பு மேலாண்மை',f5d:'ஒரே படியில் தொட்டியை சேகரிக்கப்பட்டதாகக் குறித்து மீட்டமைக்கலாம்.',f6:'அறிக்கைகள் மற்றும் பகுப்பாய்வு',f6d:'குப்பை மற்றும் சேகரிப்பின் போக்குகளை காட்டும் வரைபடங்கள்.',
+impLabel:'சுற்றுச்சூழல் தாக்கம்',impTitle:'சிறிய மாற்றங்கள். தூய்மையான சமுதாயங்கள்.',
+impDesc:'நிலையான அட்டவணையின்றி தேவைப்படும்போது தொட்டிகளை சேகரிப்பதன் மூலம், நிரம்பி வழிவதைத் தடுத்து, பொது இடக் குப்பையைக் குறைத்து, சேகரிப்புப் பாதைகளை திறம்பட மாற்றுகிறது.',
+aboutLabel:'திட்டத்தைப் பற்றி',aboutTitle:'ஹேக்கத்தான் செயல் விளக்கம்',
+aboutDesc:'EcoBin என்பது முன்மொழியப்பட்ட IoT குப்பை அமைப்பின் இணையச் செயல் விளக்கம். இயற்பியல் சாதனங்கள் பயன்படுத்தப்படவில்லை; சென்சார் அளவீடுகள் பகிரப்பட்ட தரவுத்தளத்தில் சேமிக்கப்படுகின்றன.',
+footDesc:'தூய்மையான, திறமையான சமுதாயங்களுக்கான ஸ்மார்ட் குப்பை கண்காணிப்பு.',hack:'ஹேக்கத்தான் திட்டம் · டெமோ',copy:'© 2026 EcoBin. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.',
+loginLabel:'மீண்டும் வருக',loginTitle:'உள்நுழை',regLabel:'கணக்கை உருவாக்கு',regTitle:'தொடங்கு',
+email:'மின்னஞ்சல்',password:'கடவுச்சொல்',confirm:'கடவுச்சொல்லை உறுதிப்படுத்து',name:'பெயர்',role:'பங்கு',citizen:'குடிமகன்',collector:'சேகரிப்பாளர்',admin:'நிர்வாகி',
+loginBtn:'உள்நுழை',regBtn:'கணக்கை உருவாக்கு',noAcc:'கணக்கு இல்லையா?',register:'பதிவு செய்',haveAcc:'ஏற்கனவே பதிவா?',backHome:'முகப்புக்குத் திரும்பு',
+errEmail:'சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்.',errPwd:'கடவுச்சொல் குறைந்தது 6 எழுத்துகள் இருக்க வேண்டும்.',errMatch:'கடவுச்சொற்கள் பொருந்தவில்லை.',
+errExists:'இந்த மின்னஞ்சலில் ஏற்கனவே கணக்கு உள்ளது.',errCreds:'மின்னஞ்சல் அல்லது கடவுச்சொல் தவறு.',
+demo:'▶ டெமோவைத் தொடங்கு',logout:'வெளியேறு',publicSite:'← முகப்புத் தளம்',
+overview:'கண்ணோட்டம்',bins:'தொட்டி கண்காணிப்பு',shutter:'மூடி கட்டுப்பாடு',alerts:'அறிவிப்புகள்',map:'இட வரைபடம்',collection:'சேகரிப்பு மேலாண்மை',reports:'அறிக்கைகள்',
+myArea:'என் பகுதி',tasks:'சேகரிப்புப் பணிகள்',routeMap:'வழி வரைபடம்',binMap:'தொட்டி வரைபடம்',
+banner:'உருவகப்படுத்தப்பட்ட IoT தரவு — இயற்பியல் சென்சார் இணைக்கப்படவில்லை',welcome:'ஸ்மார்ட் குப்பை கண்காணிப்புக்கு வரவேற்கிறோம்',
+totalBins:'மொத்த தொட்டிகள்',normal:'இயல்பு தொட்டிகள்',warning:'எச்சரிக்கை தொட்டிகள்',full:'நிரம்பிய தொட்டிகள்',pending:'நிலுவை எச்சரிக்கைகள்',
+binOverview:'குப்பைத் தொட்டி கண்காணிப்பு',levelChart:'குப்பை அளவு வரைபடம்',recent:'சமீபத்திய அறிவிப்புகள்',collAct:'சேகரிப்பு செயல்பாடு',
+noNotif:'இன்னும் அறிவிப்புகள் இல்லை.',noColl:'இன்னும் சேகரிப்புகள் இல்லை.',simTitle:'உருவகப்படுத்தல் கட்டுப்பாடுகள்',simNote:'செயல் விளக்கத்திற்கு மட்டும். மாற்றங்கள் எல்லா பக்கங்களிலும் பகிரப்பட்ட தரவுத்தளத்திலும் புதுப்பிக்கப்படும்.',
+statusRule:'நிலை: 0–49% இயல்பு · 50–79% எச்சரிக்கை · 80–100% நிரம்பியது',sensorR:'சென்சார் அளவீடு',shutterL:'மூடி',lastUp:'கடைசியாகப் புதுப்பிக்கப்பட்டது',
+markColl:'சேகரிக்கப்பட்டது எனக் குறி',awaiting:'சேகரிப்புக்காகக் காத்திருக்கிறது',monitoring:'கண்காணிப்பில்',noTask:'நிலுவையில் சேகரிப்புகள் இல்லை.',allBelow:'அனைத்துத் தொட்டிகளும் 80% க்குக் கீழ் உள்ளன.',
+stNormal:'இயல்பு',stWarning:'எச்சரிக்கை',stFull:'நிரம்பியது',shOpen:'திறந்துள்ளது',shClosed:'மூடியுள்ளது',
+shutterDesc:'80% க்குக் கீழ் மூடி திறந்தே இருக்கும். 80% அல்லது அதற்கு மேல் தானாக மூடும்.',
+collRequired:'சேகரிப்பு தேவை',collDone:'சேகரிப்பு முடிந்தது',readBtn:'படித்ததாகக் குறி',readAll:'அனைத்தையும் படித்ததாகக் குறி',readLbl:'படிக்கப்பட்டது',
+noAlerts:'இன்னும் எச்சரிக்கைகள் இல்லை. பின் கண்காணிப்புப் பக்கத்தில் ஒரு தொட்டியை 80% க்கு உயர்த்துங்கள்.',
+colHist:'சேகரிப்பு வரலாறு',noHistory:'இன்னும் சேகரிப்புப் பதிவுகள் இல்லை.',
+binId:'தொட்டி எண்',location:'இடம்',level:'குப்பை அளவு',shutterCol:'மூடி',collStatus:'சேகரிப்பு நிலை',action:'செயல்',
+mapTitle:'இட வரைபடம் · திருச்சிராப்பள்ளி',mapNote:'மாதிரி தொட்டி இடங்களுடன் கூடிய வரைபடச் செயல் விளக்கம். நிலையைக் காண ஒரு தொட்டியைத் தொடவும்.',
+demoLoc:'செயல் விளக்க இடம்',tapBin:'விவரங்களைக் காண வரைபடத்தில் ஒரு தொட்டியைத் தொடவும்.',wasteLevel:'குப்பை அளவு',
+reportBtn:'நிரம்பிய தொட்டியைப் புகாரளி',reportSent:'புகார் சேகரிப்புக் குழுவுக்கு அனுப்பப்பட்டது: ',
+citizenDesc:'உங்கள் பகுதியில் உள்ள தொட்டி அளவுகளைக் காணுங்கள். நிரம்பி வழியும் தொட்டியை சேகரிப்புக் குழுவுக்குப் புகாரளியுங்கள்.',taskDesc:'நிரம்பி, காலி செய்ய காத்திருக்கும் தொட்டிகள்.',
+reportsTitle:'அறிக்கைகள் & பகுப்பாய்வு',totalColl:'மொத்த சேகரிப்புகள்',alertsGen:'உருவாக்கப்பட்ட எச்சரிக்கைகள்',binsFull:'இப்போது நிரம்பிய தொட்டிகள்',avgLevel:'சராசரி குப்பை அளவு',
+cmp:'குப்பை அளவு ஒப்பீடு',dist:'தொட்டி நிலை பகிர்வு',actChart:'சேகரிப்பு செயல்பாடு',
+readonly:'படிக்க மட்டும்: பகிரப்பட்ட தரவை மாற்ற திருத்துநராக உள்நுழையவும்.',
+bcollected:'சேகரிக்கப்பட்டது',sameBin:'தொட்டி',
+bot:['வணக்கம்! நான் அழில். தொட்டியின் நிலையை அறிய என்னைத் தொடுங்கள்.','80% க்கு கீழ் உள்ள தொட்டிகளின் மூடி திறந்தே இருக்கும்.','நிரம்பிய தொட்டியின் மூடி மூடப்பட்டு, சேகரிப்புக் குழுவுக்கு தகவல் செல்லும்.'],
+botFull:(ids)=>ids+' நிரம்பியுள்ளது. சேகரிப்பாளர் அனுப்பப்பட்டார்.'
+}};
+const t=k=>(T[LANG][k]??T.en[k]??k);
+
+/* ============ Domain logic ============ */
+const st=l=>l>=80?'Full':l>=50?'Warning':'Normal';
+const shut=l=>l>=80?'Closed':'Open';
+const stT=s=>t('st'+({Normal:'Normal',Warning:'Warning',Full:'Full'}[s]));
+const shT=s=>t('sh'+s);
+const pill=s=>`<span class="pill" style="background:${clr[s]};color:${s==='Warning'?'#174C35':'#fff'}">${stT(s)}</span>`;
+const bar=l=>`<div class="bar"><span style="width:${l}%;background:${clr[st(l)]}"></span></div>`;
+const pending=()=>state.alerts.filter(a=>!a.read&&a.type==='alert').length;
+const B=id=>state.bins.find(b=>b.id===id);
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}
+
+/* Shared state: the db is the source of truth when the viewer can use it. */
+function persist(){
+  localStorage.setItem('ecobin_state',JSON.stringify(state));
+  if(DB) DB.doc('ecobin/state').set(clone(state)).catch(()=>toast(t('readonly')));
+}
+function setLevel(id,v){
+  const b=B(id), prev=b.level; v=Math.max(0,Math.min(100,Math.round(v)));
+  b.level=v; b.updated=now();
+  if(prev<80&&v>=80) state.alerts.unshift({id,level:v,time:now(),read:false,type:'alert'});
+  persist(); render();
+}
+function collect(id){
+  const b=B(id);
+  state.history.unshift({id,from:b.level,time:now()});
+  state.alerts.unshift({id,level:0,time:now(),read:false,type:'info'});
+  b.level=0; b.updated=now(); persist(); render();
+}
+function reportBin(id){toast(t('reportSent')+id)}
+function runDemo(){
+  if(!session()) localStorage.setItem(SESSION,'admin@ecobin.demo');
+  setLevel('BIN 02',65);
+  location.hash='#/dashboard';
+  setTimeout(()=>{setLevel('BIN 02',85);toast('BIN 02 · 85%: shutter closed, collector notified')},1200);
+  setTimeout(()=>collect('BIN 02'),4500);
+  setTimeout(()=>toast('BIN 02 collected: reset to 0%, shutter reopened'),4600);
+}
+
+/* ============ Shared database (runtime capability) ============ */
+async function boot(){
+  try{ if(window.claude&&claude.use) DB=await claude.use('db'); }catch(e){ DB=null; }
+  if(DB){
+    DB.doc('ecobin/state').onSnapshot(snap=>{
+      state=snap.exists?snap.data():clone(SEED);
+      render();
+    },()=>{ DB=null; loadLocal(); render(); });
+  } else {
+    loadLocal();
+  }
+  route(); botSay(); setLang(LANG,true);
+}
+function loadLocal(){
+  const s=localStorage.getItem('ecobin_state');
+  state=s?JSON.parse(s):clone(SEED);
+}
+
+/* ============ Accounts (demo logins on this device) ============ */
+const session=()=>localStorage.getItem(SESSION);
+const users=()=>JSON.parse(localStorage.getItem(USERS)||'[]');
+const roleOf=()=>{const u=users().find(x=>x.email===session());return u?(u.role||'citizen'):'admin'};
+function navsFor(){
+  const r=roleOf();
+  if(r==='admin') return [['overview','overview'],['bins','bins'],['shutter','shutter'],['alerts','alerts'],['map','map'],['collection','collection'],['reports','reports']];
+  if(r==='citizen') return [['citizen','myArea'],['map','binMap']];
+  return [['collector','tasks'],['map','routeMap']];
+}
+
+/* ============ Pages ============ */
+const LOGO='<a class="logo" href="#/home"><i></i>EcoBin</a>';
+const NAV=`<nav class="nav">${LOGO}<div class="links"><a href="#/home">${t('navHome')}</a><a href="#/how">${t('navHow')}</a><a href="#/features">${t('navFeatures')}</a><a href="#/about">${t('navAbout')}</a><a href="#/login">${t('navLogin')}</a></div><a class="btn sm" href="#/register">${t('getStarted')}</a></nav>`;
+const BIN_SVG=`<svg class="hero-bin" viewBox="0 0 320 340" aria-label="Smart dustbin">
+<defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3FA371"/><stop offset="1" stop-color="#2E8B57"/></linearGradient></defs>
+<ellipse cx="160" cy="324" rx="110" ry="10" fill="#174C35" opacity=".12"/>
+<rect x="70" y="120" width="180" height="200" rx="22" fill="url(#g1)"/>
+<rect x="56" y="92" width="208" height="30" rx="14" fill="#2E8B57"/>
+<rect x="100" y="160" width="120" height="84" rx="14" fill="#FFFDF4" opacity=".95"/>
+<rect x="112" y="200" width="96" height="36" rx="8" fill="#DDEFF2"/>
+<text x="160" y="196" text-anchor="middle" font-size="26" font-weight="700" fill="#174C35">65%</text>
+<path d="M90 330h140" stroke="#174C35" stroke-opacity=".1" stroke-width="0"/>
+</svg>`;
+const HOME=`${NAV}
+<section class="wrap" style="padding-top:18px"><div class="hero">
+  <div class="rise">
+    <div class="label">${t('label')}</div>
+    <h1>${t('heroTitle')}</h1>
+    <p class="muted">${t('heroDesc')}</p>
+    <div style="margin-top:26px;display:flex;gap:12px;flex-wrap:wrap">
+      <a class="btn" href="#/dashboard">${t('explore')}</a>
+      <a class="btn ghost" href="#/how">${t('howBtn')}</a>
+      <button class="btn" data-act="demo">${t('demoBtn')}</button>
+    </div>
+    <div class="hl"><span>${t('hl1')}</span><span>${t('hl2')}</span><span>${t('hl3')}</span></div>
+  </div>
+  <div class="rise" style="position:relative">
+    ${BIN_SVG}
+    <div class="card" style="position:absolute;top:6%;left:0;padding:12px 16px;border-radius:16px"><div class="label" style="font-size:10px">${t('wasteLevel').toUpperCase()}</div><b style="font-size:22px">65%</b></div>
+    <div class="card" style="position:absolute;bottom:4%;right:0;padding:10px 14px;border-radius:14px;font-size:13px"><span style="color:var(--green)">●</span> System Active — Demo</div>
+  </div>
+</div></section>
+<section style="padding:10px 0"><div class="wrap"><div class="card stats">
+  <div class="stat"><div class="ic">📡</div><b>${t('stat1')}</b></div>
+  <div class="stat"><div class="ic">🔔</div><b>${t('stat2')}</b></div>
+  <div class="stat"><div class="ic">🔒</div><b>${t('stat3')}</b></div>
+  <div class="stat"><div class="ic">🚚</div><b>${t('stat4')}</b></div>
+</div></div></section>
+<section style="padding-top:20px"><div class="wrap center"><div class="label">${t('sysLabel')}</div><h2>${t('sysTitle')}</h2><p class="muted" style="max-width:620px;margin:0 auto">${t('sysDesc')}</p>
+  <div class="sysflow"><div class="card">📡 ${t('sysSensor')}</div><span>→</span><div class="card">🧠 ${t('sysMicro')}</div><span>→</span><div class="card">☁️ ${t('sysCloud')}</div><span>→</span><div class="card">🚚 ${t('sysTeam')}</div></div>
+</div></section>
+<section id="how"><div class="wrap center"><div class="label">${t('howLabel')}</div><h2>${t('howTitle')}</h2>
+  <div class="steps">
+    <div class="step"><b>01</b><h3>${t('st1')}</h3><p class="muted" style="margin-top:8px">${t('sd1')}</p></div>
+    <div class="step"><b>02</b><h3>${t('st2')}</h3><p class="muted" style="margin-top:8px">${t('sd2')}</p></div>
+    <div class="step"><b>03</b><h3>${t('st3')}</h3><p class="muted" style="margin-top:8px">${t('sd3')}</p></div>
+    <div class="step"><b>04</b><h3>${t('st4')}</h3><p class="muted" style="margin-top:8px">${t('sd4')}</p></div>
+  </div></div></section>
+<section id="features"><div class="wrap center"><div class="label">${t('featLabel')}</div><h2>${t('featTitle')}</h2>
+  <div class="feat">
+    <div class="card"><div class="fi">📊</div><h3>${t('f1')}</h3><p class="muted">${t('f1d')}</p></div>
+    <div class="card"><div class="fi">🔒</div><h3>${t('f2')}</h3><p class="muted">${t('f2d')}</p></div>
+    <div class="card"><div class="fi">🔔</div><h3>${t('f3')}</h3><p class="muted">${t('f3d')}</p></div>
+    <div class="card"><div class="fi">📍</div><h3>${t('f4')}</h3><p class="muted">${t('f4d')}</p></div>
+    <div class="card"><div class="fi">🚚</div><h3>${t('f5')}</h3><p class="muted">${t('f5d')}</p></div>
+    <div class="card"><div class="fi">📈</div><h3>${t('f6')}</h3><p class="muted">${t('f6d')}</p></div>
+  </div></div></section>
+<section class="impact"><div class="wrap">
+  <div><div class="label">${t('impLabel')}</div><h2>${t('impTitle')}</h2><p class="muted">${t('impDesc')}</p></div>
+  <div class="card center" style="font-size:72px;background:var(--cream)">🌿♻️🌱</div>
+</div></section>
+<section id="about"><div class="wrap center" style="max-width:700px"><div class="label">${t('aboutLabel')}</div><h2>${t('aboutTitle')}</h2><p class="muted">${t('aboutDesc')}</p>
+  <div style="margin-top:22px"><a class="btn" href="#/register">${t('getStarted')}</a></div></div></section>
+<footer><div class="wrap foot">
+  <div><b style="font-size:18px">EcoBin</b><p style="margin-top:8px;opacity:.85;max-width:340px">${t('footDesc')}</p><p style="margin-top:10px;font-size:13px;opacity:.75">${t('hack')}</p></div>
+  <div><a href="#/home">${t('navHome')}</a><a href="#/how">${t('navHow')}</a><a href="#/features">${t('navFeatures')}</a><a href="#/about">${t('navAbout')}</a><a href="#/login">${t('navLogin')}</a></div>
+  <div style="font-size:13px;opacity:.75">${t('copy')}</div>
+</div></footer>`;
+
+const sel=(id)=>`<select name="role"><option value="citizen">${t('citizen')}</option><option value="collector">${t('collector')}</option></select>`;
+const AUTH={
+login:()=>`<div class="auth"><div class="card rise">
+  <div class="label">${t('loginLabel')}</div><h2>${t('loginTitle')}</h2>
+  <form id="authForm" data-mode="login">
+    <label>${t('email')}</label><input name="email" type="email" required>
+    <label>${t('password')}</label><input name="password" type="password" required>
+    <div class="err"></div>
+    <button class="btn" style="width:100%;margin-top:8px">${t('loginBtn')}</button>
+  </form>
+  <p class="note" style="margin-top:14px">${t('noAcc')} <a href="#/register">${t('register')}</a> · <a href="#/home">${t('backHome')}</a></p>
+  <p class="note" style="margin-top:10px">Demo: admin@ecobin.demo · citizen@ecobin.demo · collector@ecobin.demo / demo123</p>
+</div></div>`,
+register:()=>`<div class="auth"><div class="card rise">
+  <div class="label">${t('regLabel')}</div><h2>${t('regTitle')}</h2>
+  <form id="authForm" data-mode="register">
+    <label>${t('name')}</label><input name="name" required>
+    <label>${t('email')}</label><input name="email" type="email" required>
+    <label>${t('password')}</label><input name="password" type="password" required>
+    <label>${t('confirm')}</label><input name="confirm" type="password" required>
+    <label>${t('role')}</label>${sel()}
+    <div class="err"></div>
+    <button class="btn" style="width:100%;margin-top:8px">${t('regBtn')}</button>
+  </form>
+  <p class="note" style="margin-top:14px">${t('haveAcc')} <a href="#/login">${t('loginTitle')}</a></p>
+</div></div>`};
+
+/* ============ Dashboard views ============ */
+const simRow=b=>`<div class="row"><b style="min-width:70px">${b.id}</b>
+<button class="btn sm ghost" data-act="delta" data-id="${b.id}" data-v="10">+10%</button>
+<button class="btn sm ghost" data-act="delta" data-id="${b.id}" data-v="-10">−10%</button>
+<button class="btn sm ghost" data-act="set" data-id="${b.id}" data-v="85">85%</button>
+<button class="btn sm ghost" data-act="set" data-id="${b.id}" data-v="100">100%</button>
+<button class="btn sm" data-act="set" data-id="${b.id}" data-v="0">0%</button></div>`;
+const binCard=b=>`<div class="card rise">
+  <div class="row"><b style="font-size:18px">${b.id}</b>${pill(st(b.level))}</div>
+  <div class="note">${b.name}</div>
+  <div style="font-size:40px;font-weight:800;margin-top:6px">${b.level}%</div>${bar(b.level)}
+  <div class="row"><span>${t('sensorR')}</span><b>${Math.round(120-b.level*1.2)} cm</b></div>
+  <div class="row"><span>${t('shutterL')}</span><b>${shT(shut(b.level))}</b></div>
+  <div class="row"><span>${t('lastUp')}</span><span>${b.updated||'—'}</span></div>
+</div>`;
+
+const V={
+overview(){
+  const c=s=>state.bins.filter(b=>st(b.level)===s).length;
+  const k=[[t('totalBins'),state.bins.length,'🗑️'],[t('normal'),c('Normal'),'🌿'],[t('warning'),c('Warning'),'⚠️'],[t('full'),c('Full'),'🚨'],[t('pending'),pending(),'🔔']];
+  return `<div class="row"><h3 class="pt rise">${t('welcome')}</h3><button class="btn" data-act="demo">${t('demo')}</button></div>
+  <div class="kpis">${k.map(x=>`<div class="card kpi"><span>${x[2]}</span><div class="note">${x[0]}</div><b>${x[1]}</b></div>`).join('')}</div>
+  <div class="grid2">
+    <div class="card"><b>${t('binOverview')}</b>${state.bins.map(b=>`<div class="row" style="margin-top:10px"><span>${b.id}</span><span>${b.level}% ${pill(st(b.level))}</span></div>${bar(b.level)}`).join('')}</div>
+    <div class="card"><b>${t('levelChart')}</b><div style="height:220px;margin-top:10px"><canvas id="c1"></canvas></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><b>${t('recent')}</b>${state.alerts.slice(0,4).map(a=>`<div class="row" style="margin-top:8px"><span>${a.type==='alert'?t('collRequired'):t('collDone')} · ${a.id}</span><span class="note">${a.time}</span></div>`).join('')||`<p class="note">${t('noNotif')}</p>`}</div>
+    <div class="card"><b>${t('collAct')}</b>${state.history.slice(0,4).map(h=>`<div class="row" style="margin-top:8px"><span>${h.id} ${t('bcollected')} (${h.from}%)</span><span class="note">${h.time}</span></div>`).join('')||`<p class="note">${t('noColl')}</p>`}</div>
+  </div>`},
+bins(){return `<h3 class="pt">${t('bins')}</h3><div class="grid3">${state.bins.map(binCard).join('')}</div>
+  <p class="note" style="margin-top:12px">${t('statusRule')}</p>
+  <div class="card" style="margin-top:18px"><b>${t('simTitle')}</b><p class="note">${t('simNote')}</p><div class="sim" style="margin-top:10px">${state.bins.map(simRow).join('')}</div></div>`},
+shutter(){return `<h3 class="pt">${t('shutter')}</h3><p class="muted" style="margin-bottom:16px">${t('shutterDesc')}</p>
+  <div class="grid3">${state.bins.map(b=>`<div class="card rise"><div class="row"><b>${b.id}</b>${pill(st(b.level))}</div>
+  <div class="shutter ${shut(b.level)==='Open'?'open':''}"></div>
+  <div class="row"><span>${b.level}%</span><b style="color:${shut(b.level)==='Open'?'#2E8B57':'#174C35'}">● ${shT(shut(b.level))}</b></div></div>`).join('')}</div>`},
+alerts(){return `<div class="row"><h3 class="pt">${t('alerts')}</h3><button class="btn sm ghost" data-act="readall">${t('readAll')}</button></div>
+  <div class="card">${state.alerts.map((a,i)=>`<div class="alert ${a.read?'read':'unread'} row">
+    <div><b>${a.type==='alert'?t('collRequired'):t('collDone')}</b> · ${a.id}<div class="note">${a.type==='alert'?`${a.level}%`:'0%'} · ${a.time}</div></div>
+    ${a.read?`<span class="note">${t('readLbl')}</span>`:`<button class="btn sm" data-act="read" data-i="${i}">${t('readBtn')}</button>`}</div>`).join('')||`<p class="note">${t('noAlerts')}</p>`}</div>`},
+map(){
+  const s=state.bins.find(x=>x.id===selBin);
+  return `<h3 class="pt">${t('mapTitle')}</h3><p class="note" style="margin-bottom:12px">${t('mapNote')}</p>
+  <div class="card" style="padding:12px"><svg class="mapsvg" viewBox="0 0 400 300" role="img" aria-label="Schematic map">
+    <rect width="400" height="300" fill="#F4FAF5"/>
+    <path d="M0 250 Q110 215 200 240 T400 215" stroke="#BFE3F0" stroke-width="18" fill="none"/>
+    <text x="300" y="262" font-size="10" fill="#4f8fb0">Kaveri</text>
+    <g stroke="#FFFFFF" stroke-width="10" fill="none" stroke-linecap="round"><path d="M0 70 L400 90"/><path d="M0 170 L400 150"/><path d="M130 0 L150 300"/><path d="M280 0 L262 300"/></g>
+    <g stroke="#DDEFF2" stroke-width="2" fill="none"><path d="M0 70 L400 90"/><path d="M0 170 L400 150"/><path d="M130 0 L150 300"/><path d="M280 0 L262 300"/></g>
+    ${state.bins.map(x=>`<g data-act="pick" data-id="${x.id}" style="cursor:pointer">
+      <circle cx="${x.x*4}" cy="${x.y*3}" r="${selBin===x.id?17:13}" fill="${clr[st(x.level)]}" stroke="#fff" stroke-width="3"/>
+      <text x="${x.x*4}" y="${x.y*3+4}" text-anchor="middle" font-size="10" font-weight="700" fill="${st(x.level)==='Warning'?'#174C35':'#fff'}">${x.id.slice(-2)}</text></g>`).join('')}
+  </svg></div>
+  ${s?`<div class="card" style="margin-top:14px"><b>${s.id}</b> · ${s.name}<div class="note">${t('demoLoc')}</div><div class="row"><span>${t('wasteLevel')}</span><b>${s.level}% · ${stT(st(s.level))}</b></div></div>`:`<p class="note" style="margin-top:12px">${t('tapBin')}</p>`}`},
+collection(){return `<h3 class="pt">${t('collection')}</h3><table><tr><th>${t('binId')}</th><th>${t('location')}</th><th>${t('level')}</th><th>${t('shutterCol')}</th><th>${t('collStatus')}</th><th>${t('action')}</th></tr>
+  ${state.bins.map(b=>`<tr><td><b>${b.id}</b></td><td>${b.name}</td><td>${b.level}%</td><td>${shT(shut(b.level))}</td>
+  <td>${st(b.level)==='Full'?`<span style="color:#D9534F;font-weight:600">${t('awaiting')}</span>`:t('monitoring')}</td>
+  <td><button class="btn sm" data-act="collect" data-id="${b.id}">${t('markColl')}</button></td></tr>`).join('')}</table>
+  <h3 style="margin:26px 0 12px;font-size:20px">${t('colHist')}</h3>
+  <div class="card">${state.history.map(h=>`<div class="row"><span>${h.id} ${t('bcollected')} (${h.from}%)</span><span class="note">${h.time}</span></div>`).join('')||`<p class="note">${t('noHistory')}</p>`}</div>`},
+reports(){return `<h3 class="pt">${t('reportsTitle')}</h3>
+  <div class="kpis"><div class="card kpi"><div class="note">${t('totalColl')}</div><b>${state.history.length}</b></div><div class="card kpi"><div class="note">${t('alertsGen')}</div><b>${state.alerts.filter(a=>a.type==='alert').length}</b></div><div class="card kpi"><div class="note">${t('binsFull')}</div><b>${state.bins.filter(b=>b.level>=80).length}</b></div><div class="card kpi"><div class="note">${t('avgLevel')}</div><b>${Math.round(state.bins.reduce((s,b)=>s+b.level,0)/state.bins.length)}%</b></div></div>
+  <div class="grid2"><div class="card"><b>${t('cmp')}</b><div style="height:240px;margin-top:10px"><canvas id="r1"></canvas></div></div>
+  <div class="card"><b>${t('dist')}</b><div style="height:240px;margin-top:10px"><canvas id="r2"></canvas></div></div></div>
+  <div class="card" style="margin-top:18px"><b>${t('actChart')}</b><div style="height:240px;margin-top:10px"><canvas id="r3"></canvas></div></div>`},
+citizen(){return `<h3 class="pt">${t('myArea')}</h3><p class="muted" style="margin-bottom:12px">${t('citizenDesc')}</p>
+  <div class="grid3">${state.bins.map(b=>`<div class="card rise"><div class="row"><b>${b.id}</b>${pill(st(b.level))}</div><div class="note">${b.name}</div><div style="font-size:30px;font-weight:800">${b.level}%</div>${bar(b.level)}<button class="btn sm ghost" data-act="report" data-id="${b.id}">${t('reportBtn')}</button></div>`).join('')}</div>`},
+collector(){const tasks=state.bins.filter(b=>b.level>=80);return `<h3 class="pt">${t('tasks')}</h3><p class="muted" style="margin-bottom:12px">${t('taskDesc')}</p>
+  ${tasks.length?tasks.map(b=>`<div class="card" style="margin-bottom:12px"><div class="row"><div><b>${b.id}</b> · ${b.name}<div class="note">${b.level}% · ${shT(shut(b.level))}</div></div><button class="btn sm" data-act="collect" data-id="${b.id}">${t('markColl')}</button></div></div>`).join(''):`<div class="card"><b>${t('noTask')}</b><p class="note">${t('allBelow')}</p></div>`}`}
+};
+
+/* ============ Charts ============ */
+function initCharts(){
+  const labels=state.bins.map(b=>b.id), levels=state.bins.map(b=>b.level), cols=state.bins.map(b=>clr[st(b.level)]);
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+  const add=(id,cfg)=>{const el=document.getElementById(id);if(el)charts.push(new Chart(el,cfg))};
+  if(cur==='overview') add('c1',{type:'bar',data:{labels,datasets:[{data:levels,backgroundColor:cols,borderRadius:10}]},options:{...opts,scales:{y:{beginAtZero:true,max:100}}}});
+  if(cur==='reports'){
+    add('r1',{type:'bar',data:{labels,datasets:[{data:levels,backgroundColor:cols,borderRadius:10}]},options:{...opts,scales:{y:{beginAtZero:true,max:100}}}});
+    const s=['Normal','Warning','Full'].map(x=>state.bins.filter(b=>st(b.level)===x).length);
+    add('r2',{type:'doughnut',data:{labels:['Normal','Warning','Full'],datasets:[{data:s,backgroundColor:['#2E8B57','#F5C95B','#D9534F']}]},options:{...opts,plugins:{legend:{display:true,position:'bottom'}}}});
+    add('r3',{type:'bar',data:{labels,datasets:[{data:labels.map(l=>state.history.filter(h=>h.id===l).length),backgroundColor:'#DDEFF2',borderColor:'#2E8B57',borderWidth:1,borderRadius:10}]},options:{...opts,scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+  }
+}
+
+/* ============ Rendering & routing ============ */
+function shell(){
+  const nav=navsFor();
+  return `<div class="shell"><aside class="side">${LOGO}
+  ${nav.map(([r,k])=>`<a class="nl ${r===cur?'on':''}" href="#/${r}">${t(k)}${r==='alerts'&&pending()?` <span class="pill" style="background:#D9534F;color:#fff">${pending()}</span>`:''}</a>`).join('')}
+  <a class="nl" href="#/home" style="margin-top:14px">${t('publicSite')}</a>
+  <a class="nl" data-act="logout" href="#/login">${t('logout')}</a></aside>
+  <main class="main"><div class="banner">${t('banner')}</div><div id="view" class="rise"></div></main></div>`;
+}
+function render(){
+  charts.forEach(c=>c.destroy()); charts=[];
+  const el=document.getElementById('view'); if(!el) return;
+  el.innerHTML=V[cur](); initCharts();
+}
+function route(){
+  const r=location.hash.slice(2)||'home';
+  const anchors=['how','features','about'];
+  charts.forEach(c=>c.destroy()); charts=[];
+  if(['home',...anchors].includes(r)){
+    $('#app').innerHTML=HOME;
+    if(anchors.includes(r)) setTimeout(()=>document.getElementById(r)?.scrollIntoView({behavior:'smooth'}),30); else scrollTo(0,0);
+    return;
+  }
+  if(r==='login'||r==='register'){ $('#app').innerHTML=AUTH[r](); return; }
+  if(!session()){ location.hash='#/login'; return; }
+  cur=V[r]?r:'overview';
+  if(!navsFor().some(([k])=>k===cur)) cur=navsFor()[0][0];
+  $('#app').innerHTML=shell(); render(); scrollTo(0,0);
+}
+function setLang(l,silent){
+  LANG=l; localStorage.setItem('ecobin_lang',l);
+  document.documentElement.lang=l==='ta'?'ta':'en';
+  $('#lang').textContent=l==='en'?'தமிழ்':'English';
+  $('#btxt').textContent=(silent?'':'');
+  if(!silent) route();
+  botSay(true);
+}
+function botSay(first){
+  const L=T[LANG].bot;
+  const full=state.bins.filter(b=>b.level>=80).map(b=>b.id).join(', ');
+  const msg=full?T[LANG].botFull(full):L[(botSay.i=(botSay.i??-1)+1)%L.length];
+  $('#btxt').textContent=first&&!full?L[0]:msg;
+}
+
+/* ============ Events ============ */
+document.addEventListener('click',e=>{
+  const x=e.target.closest('[data-act]'); if(!x) return;
+  const a=x.dataset.act, id=x.dataset.id;
+  if(a==='delta'){e.preventDefault();setLevel(id,B(id).level+ +x.dataset.v);}
+  else if(a==='set'){e.preventDefault();setLevel(id,+x.dataset.v);}
+  else if(a==='collect'){e.preventDefault();collect(id);}
+  else if(a==='read'){e.preventDefault();state.alerts[+x.dataset.i].read=true;persist();render();}
+  else if(a==='readall'){e.preventDefault();state.alerts.forEach(n=>n.read=true);persist();render();}
+  else if(a==='pick'){e.preventDefault();selBin=id;render();}
+  else if(a==='demo'){e.preventDefault();runDemo();}
+  else if(a==='report'){e.preventDefault();reportBin(id);}
+  else if(a==='logout'){e.preventDefault();localStorage.removeItem(SESSION);location.hash='#/login';}
+});
+document.getElementById('lang').addEventListener('click',()=>setLang(LANG==='en'?'ta':'en'));
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='authForm') return;
+  e.preventDefault();
+  const f=e.target, d=Object.fromEntries(new FormData(f)), err=f.querySelector('.err');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email||'')){err.textContent=t('errEmail');return;}
+  const list=users();
+  if(f.dataset.mode==='register'){
+    if(d.password.length<6){err.textContent=t('errPwd');return;}
+    if(d.password!==d.confirm){err.textContent=t('errMatch');return;}
+    if(list.some(u=>u.email===d.email)){err.textContent=t('errExists');return;}
+    list.push({name:d.name,email:d.email,password:d.password,role:d.role||'citizen'});
+    localStorage.setItem(USERS,JSON.stringify(list));
+  } else if(!list.some(u=>u.email===d.email&&u.password===d.password)){
+    err.textContent=t('errCreds');return;
+  }
+  localStorage.setItem(SESSION,d.email);
+  location.hash=roleOf()==='admin'?'#/overview':roleOf()==='citizen'?'#/citizen':'#/collector';
+});
+window.addEventListener('hashchange',route);
+
+/* Demo login accounts on first visit */
+if(!localStorage.getItem(USERS)) localStorage.setItem(USERS,JSON.stringify([
+  {name:'Admin',email:'admin@ecobin.demo',password:'demo123',role:'admin'},
+  {name:'Citizen',email:'citizen@ecobin.demo',password:'demo123',role:'citizen'},
+  {name:'Collector',email:'collector@ecobin.demo',password:'demo123',role:'collector'}]));
+boot();
+</script>
+</body>
+</html>

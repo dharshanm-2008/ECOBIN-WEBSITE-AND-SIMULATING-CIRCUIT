@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ECO SWAP Device Setup 3D</title>
+<style>
+:root{color-scheme:dark;--ink:#f1f3f0;--mute:#a6aeab;--pan:rgba(32,36,40,.9);--ln:#454b51;--y:#f5c518;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#1d2125;color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.p{position:fixed;background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:12px}
+#top{top:calc(10px + env(safe-area-inset-top,0px));left:10px;max-width:340px}
+#top h1{font-size:1.05rem;margin:0 0 4px}#top p{margin:0;font-size:.82rem;color:var(--mute)}
+#ctl{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;right:10px;max-width:560px;margin:0 auto}
+#st{font-weight:700;margin-bottom:6px}
+input[type=range]{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{background:#3d4349;color:var(--ink);border:1px solid #5a626a;border-radius:8px;padding:7px 11px;font:inherit;font-size:.9rem;cursor:pointer}
+button.a{background:#1f6b35;border-color:#2fcf4f}
+button:focus-visible,input:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+#msg{margin-top:8px;font-size:.88rem;color:var(--mute);min-height:1.2em}
+#err{position:fixed;top:50%;left:0;right:0;text-align:center;color:#ff9a92;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="err">3D could not start. Your browser needs WebGL.</div>
+<div class="p" id="top"><h1>ECO SWAP device setup in 3D</h1><p>ESP32 + HC-SR04 + I2C LCD + 3 LEDs, wired as in your diagram. Drag to rotate, scroll or pinch to zoom.</p></div>
+<div class="p" id="ctl">
+<div id="st">Distance 60 cm | NORMAL 40%</div>
+<label for="sl" style="font-size:.8rem;color:var(--mute)">Distance from sensor to waste (cm)</label>
+<input id="sl" type="range" min="2" max="100" value="60">
+<div class="row"><button id="ba" class="a">Auto sweep</button><button id="bm">Manual</button><button id="bl" class="a">Labels</button><button id="bs" class="a">Signals</button><button id="bt">Top view</button><button id="bv">Angle view</button></div>
+<div id="msg">Auto sweep is running.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('err').style.display='block';return;}
+let R;try{R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});}catch(e){$('err').style.display='block';return;}
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();S.background=new THREE.Color(0x1d2125);
+const cam=new THREE.PerspectiveCamera(45,1,.1,200);
+S.add(new THREE.HemisphereLight(0xffffff,0x445566,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(8,18,10);S.add(sun);
+const P=(x,y,z)=>new THREE.Vector3(x,y,z);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.1},o||{}));
+const box=(w,h,d,c,x,y,z,g,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);(g||S).add(m);return m;};
+const cyl=(rt,rb,h,c,x,y,z,ax,g,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),M(c,o));m.position.set(x,y,z);if(ax==='z')m.rotation.x=Math.PI/2;if(ax==='x')m.rotation.z=Math.PI/2;(g||S).add(m);return m;};
+// workbench
+box(34,.3,26,0x2a2f34,0,-.15,2);const gh=new THREE.GridHelper(34,34,0x474e55,0x363c42);gh.position.y=.02;S.add(gh);
+// labels
+const labels=[];
+function lab(t,x,y,z,s,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+ g.fillStyle='rgba(20,24,28,.85)';g.fillRect(2,2,252,60);g.strokeStyle=col||'#6b737a';g.lineWidth=4;g.strokeRect(2,2,252,60);
+ g.fillStyle='#fff';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,34);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
+ sp.scale.set(s*4,s,1);sp.position.set(x,y,z);sp.renderOrder=10;S.add(sp);labels.push(sp);return sp;}
+// wires
+const GOLD=0xd4af37;
+function wire(a,b,col,h,mid){const pts=[a,a.clone().add(P(0,.5,0))];if(mid)pts.push(...mid);else pts.push(P((a.x+b.x)/2,h,(a.z+b.z)/2));pts.push(b.clone().add(P(0,.5,0)),b);
+ const cu=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.35);S.add(new THREE.Mesh(new THREE.TubeGeometry(cu,80,.07,8),M(col,{roughness:.4})));return cu;}
+// ESP32
+const eb=new THREE.Group();S.add(eb);
+box(5,.15,10,0x14171a,0,.3,0,eb);
+box(3.2,.5,3.4,0xb9c0c6,0,.65,-1.6,eb,{metalness:.8,roughness:.3});
+box(3.2,.04,2,0x0d0f11,0,.4,-4,eb);
+for(let i=0;i<7;i++)box(2.4,.03,.08,GOLD,0,.43,-4.7+i*.28,eb);
+box(1.3,.45,.9,0xc0c6cb,0,.6,4.8,eb,{metalness:.8,roughness:.3});
+box(.5,.3,.5,0x333333,-1.2,.5,3.2,eb);box(.5,.3,.5,0x333333,1.2,.5,3.2,eb);
+box(.25,.1,.25,0xff3030,1.8,.42,2.2,eb,{emissive:0xaa0000});
+const LP=['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+const RP=['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+const used={L:{7:1,8:1,9:1,13:1,14:1},R:{1:1,4:1,6:1,7:1,13:1}};
+for(const [side,sg,names] of [['L',-1,LP],['R',1,RP]]){
+ box(.3,.3,9.2,0x111111,sg*2.3,.55,.0,eb);
+ for(let i=0;i<15;i++){const z=-4.2+i*.6;cyl(.07,.07,.7,GOLD,sg*2.3,.65,z);
+  if(used[side][i])lab(names[i],sg*3.5,.9,z,.5,'#f5c518');}}
+const ep=(sg,i)=>P(sg*2.3,1.0,-4.2+i*.6);
+lab('ESP32 DevKit',0,2.2,2.2,.7,'#2f6bff');
+// resistor
+function res(x,z,ax,bands,txt){const g=new THREE.Group();g.position.set(x,.4,z);S.add(g);
+ const rot=m=>{if(ax==='x')m.rotation.z=Math.PI/2;else m.rotation.x=Math.PI/2;};
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,1,16),M(0xd9b88f));rot(body);g.add(body);
+ const lead=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.9,8),M(0xaaaaaa,{metalness:.8}));rot(lead);g.add(lead);
+ bands.forEach((c,i)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.235,.235,.09,16),M(c));rot(b);const o=-.27+i*.2;if(ax==='x')b.position.x=o;else b.position.z=o;g.add(b);});
+ lab(txt,x,1.4,z,.4,'#d9b88f');
+ return ax==='x'?[P(x-.95,.4,z),P(x+.95,.4,z)]:[P(x,.4,z-.95),P(x,.4,z+.95)];}
+// LEDs + 220R
+const LC=[0x2fcf4f,0xf5c518,0xf0392e],LN=['Green (Normal)','Yellow (Filling)','Red (Full)'],LZ=[-2.6,1.0,4.6];
+const ledM=[],ledL=[];
+LC.forEach((c,i)=>{const z=LZ[i],x=-10;
+ [[.22],[-.22]].forEach(a=>cyl(.04,.04,.75,0xcccccc,x+a[0],.37,z,null,null,{metalness:.8}));
+ const m=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.05,transparent:true,opacity:.9});
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.7,24),m);b.position.set(x,1.05,z);S.add(b);
+ const d=new THREE.Mesh(new THREE.SphereGeometry(.38,24,12,0,Math.PI*2,0,Math.PI/2),m);d.position.set(x,1.4,z);S.add(d);
+ ledM.push(m);const pl=new THREE.PointLight(c,0,7);pl.position.set(x,2,z);S.add(pl);ledL.push(pl);
+ lab(LN[i],x,3,z,.5,'#'+c.toString(16).padStart(6,'0'));
+ const e=res(-6.4,z,'x',[0xcc2222,0xcc2222,0x7a4a1a],'220Ω');
+ wire(ep(-1,7+i),e[1],c,.9,[]);wire(e[0],P(x+.22,.65,z),c,.9,[]);
+ wire(P(x-.22,.65,z),ep(-1,13),0x111111,2.2+i*.6);});
+// HC-SR04 (vertical module, eyes face front)
+const CX=10,CZ=3.5;
+box(4.5,2,.2,0x1d4fa8,CX,2,CZ);
+[-1.2,1.2].forEach(x=>{cyl(.8,.8,.8,0xc9ced2,CX+x,2.2,CZ+.5,'z',null,{metalness:.7,roughness:.3});cyl(.55,.55,.82,0x333333,CX+x,2.2,CZ+.5,'z');});
+const so=[-.75,-.25,.25,.75];
+so.forEach(o=>cyl(.07,.07,.8,GOLD,CX+o,.6,CZ));
+['VCC','TRIG','ECHO','GND'].forEach((n,i)=>{});
+lab('HC-SR04',CX,3.8,CZ,.7,'#1d4fa8');
+const sp=i=>P(CX+so[i],.3,CZ);
+// LCD
+const LX=10,LZZ=-5.5;
+box(8,.15,3.2,0x1f7a3a,LX,.5,LZZ);box(6.8,.35,2.4,0x111111,LX,.75,LZZ-.1);
+box(2,.25,.7,0x1d4fa8,LX,.7,LZZ+1.7);
+const cv=document.createElement('canvas');cv.width=320;cv.height=104;const cg=cv.getContext('2d');const tx=new THREE.CanvasTexture(cv);
+const dp=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.8),new THREE.MeshBasicMaterial({map:tx}));dp.rotation.x=-Math.PI/2;dp.position.set(LX,.95,LZZ-.1);S.add(dp);
+const lo=[-.9,-.3,.3,.9];lo.forEach(o=>cyl(.07,.07,.6,GOLD,LX+o,.7,LZZ+2.1));
+const lp=i=>P(LX+lo[i],1.0,LZZ+2.1);
+lab('16x2 I2C LCD',LX,2.2,LZZ-1.8,.7,'#1f7a3a');
+// pin labels for modules
+['VCC','TRIG','ECHO','GND'].forEach((n,i)=>lab(n,CX+so[i],.0,CZ+1.2,.4,'#aaa'));
+['GND','VCC','SDA','SCL'].forEach((n,i)=>lab(n,LX+lo[i],.0,LZZ+3.0,.4,'#aaa'));
+// voltage divider
+const r1=res(5.5,1.8,'z',[0x7a4a1a,0x111111,0xcc2222],'1kΩ');
+const r2=res(6.5,.6,'z',[0xcc2222,0x111111,0xcc2222],'2kΩ');
+// wires
+wire(sp(0),ep(-1,14),0xe53935,4);
+wire(lp(1),ep(-1,14),0xe53935,4.8);
+wire(sp(3),ep(1,13),0x111111,3);
+wire(lp(0),ep(1,13),0x111111,2.8);
+wire(r2[0],ep(1,13),0x111111,1.6);
+const trig=wire(sp(1),ep(1,7),0xf5c518,2.2);
+const echo=wire(sp(2),r1[1],0x2fcf4f,1.6,[]);
+wire(r1[0],ep(1,6),0x2fcf4f,1.5);
+wire(r1[0],r2[1],0x2fcf4f,1.2,[]);
+wire(lp(2),ep(1,4),0x2f6bff,1.9);
+wire(lp(3),ep(1,1),0x00c8d4,2.6);
+// obstacle + waves
+const wall=box(8,3.4,.3,0x6b4f2a,CX,1.7,10,null,{roughness:.9});
+lab('Waste surface',CX,4.2,10,.6,'#c98a3a');
+const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.35,.45,32),new THREE.MeshBasicMaterial({color:0x66ccff,transparent:true,side:THREE.DoubleSide}));S.add(m);return m;});
+// signal packets
+const pk=[0x00ffff,0xffffff].map(c=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.16,12,12),new THREE.MeshBasicMaterial({color:c}));S.add(m);return m;});
+// state
+let dist=60,mode='auto',alerted=false,last='',showSig=true,t0=performance.now();
+function lcd(a,b){const k=a+b;if(k===last)return;last=k;cg.fillStyle='#b4f23c';cg.fillRect(0,0,320,104);cg.fillStyle='#1c3300';cg.font='bold 34px "Courier New",monospace';cg.fillText(a,12,40);cg.fillText(b,12,86);tx.needsUpdate=true;}
+const msg=s=>$('msg').textContent=s;
+function frame(now){requestAnimationFrame(frame);const t=(now-t0)/1000;
+ if(mode==='auto'){dist=55+45*Math.cos(t*.3);$('sl').value=Math.round(dist);}
+ const f=Math.max(0,Math.min(100,Math.round(100-dist))),full=f>=85,mid=f>=50&&!full;
+ const wz=4.6+dist*.06;wall.position.z=wz;
+ rings.forEach((r,i)=>{const p=((t*.7)+i/3)%1;r.position.set(CX,2.2,4.6+p*(wz-4.6));r.scale.setScalar(1+p*4);r.material.opacity=.7*(1-p);});
+ pk[0].visible=pk[1].visible=showSig;
+ pk[0].position.copy(trig.getPoint(1-((t*.5)%1)));pk[1].position.copy(echo.getPoint((t*.5+.3)%1));
+ const on=[!mid&&!full,mid,full];ledM.forEach((m,i)=>{m.emissiveIntensity=on[i]?1.8:.05;ledL[i].intensity=on[i]?1.4:0;});
+ lcd('Dustbin: '+f+'%',full?'FULL-Alert Sent':'Status: '+(mid?'FILLING':'NORMAL'));
+ const s=$('st');s.textContent='Distance '+Math.round(dist)+' cm | '+(full?'FULL ':mid?'FILLING ':'NORMAL ')+f+'%';s.style.color=full?'#ff9a92':mid?'#ffe066':'#8ff0a4';
+ if(full&&!alerted){alerted=true;msg('ALERT: bin is full. Municipality notified and cleaner assigned.');}
+ if(f<30&&alerted){alerted=false;msg('Bin cleaned. Alert reset, monitoring resumed.');}
+ cam.position.set(tg.x+Math.sin(th)*Math.sin(ph)*rad,tg.y+Math.cos(ph)*rad,tg.z+Math.sin(0)+Math.cos(th)*Math.sin(ph)*rad);cam.lookAt(tg);R.render(S,cam);}
+// camera
+const tg=P(0,0,2);let th=.35,ph=.95,rad=30,drag=false,px=0,py=0;const cv0=$('c');
+cv0.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;cv0.setPointerCapture(e.pointerId);});
+cv0.addEventListener('pointerup',()=>drag=false);
+cv0.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-px)*.006;ph=Math.max(.05,Math.min(1.5,ph-(e.clientY-py)*.006));px=e.clientX;py=e.clientY;});
+cv0.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(8,Math.min(50,rad+e.deltaY*.02));},{passive:false});
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+const setA=a=>{mode=a?'auto':'manual';$('ba').classList.toggle('a',a);$('bm').classList.toggle('a',!a);msg(a?'Auto sweep is running.':'Manual mode: use the slider.');};
+$('sl').addEventListener('input',e=>{dist=+e.target.value;setA(false);});
+$('ba').onclick=()=>setA(true);$('bm').onclick=()=>setA(false);
+$('bl').onclick=e=>{const v=!labels[0].visible;labels.forEach(l=>l.visible=v);e.target.classList.toggle('a',v);};
+$('bs').onclick=e=>{showSig=!showSig;e.target.classList.toggle('a',showSig);};
+$('bt').onclick=()=>{ph=.08;th=0;};$('bv').onclick=()=>{ph=.95;th=.35;rad=30;};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
