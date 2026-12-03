@@ -271,11 +271,6 @@ By combining embedded systems, sensor technology, and digital platforms, EcoBin 
 
 EcoBin demonstrates the potential of smart technology in solving real-world waste management challenges. Through sensor-based monitoring, automated status indication, and alert generation, the project supports efficient waste management and contributes to building cleaner and smarter communities.
 
----
-
-\<p align="center">   \<b>🌱 ECOBIN – SMALL TECHNOLOGY, BIG ENVIRONMENTAL IMPACT 🌱\</b> \</p>
-
-\<p align="center">   \<i>Building a smarter and greener tomorrow.\</i> \</p>
 EcoBin/
 │
 ├── README.md
@@ -292,4 +287,5 @@ EcoBin/
 └── assets/
     ├── ecobin-banner.png
     ├── circuit-diagram.png
+    └── project-images/
     └── project-images/
